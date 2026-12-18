@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ficz. — Protocolo de Escala e Blindagem</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cormorant Garamond (editorial serif), Inter (UI), JetBrains Mono (metrics/codes) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#070709',
+            graphite: '#0e0f12',
+            panel: '#13151a',
+            hairline: '#23262f',
+            ice: '#eef1f6',
+            ash: '#8c92a0',
+            blood: '#b91c1c',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-obsidian: #070709;
+      --bg-graphite: #0e0f12;
+      --bg-panel: #13151a;
+      --border-hairline: #23262f;
+      --fg-ice: #eef1f6;
+      --fg-ash: #8c92a0;
+      --accent-blood: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-obsidian);
+      color: var(--fg-ice);
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Brutalist grid texture */
+    .bg-grid-brutalist {
+      background-image:
+        linear-gradient(to right, rgba(238, 241, 246, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(238, 241, 246, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* Custom brutalist range slider */
+    input[type="range"].ficz-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: #2b2f3a;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].ficz-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 18px;
+      background: #eef1f6;
+      border: 1px solid #070709;
+      border-radius: 1px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"].ficz-slider::-webkit-slider-thumb:hover {
+      transform: scaleY(1.15);
+      background: #ffffff;
+    }
+    input[type="range"].ficz-slider::-moz-range-thumb {
+      width: 14px;
+      height: 18px;
+      background: #eef1f6;
+      border: 1px solid #070709;
+      border-radius: 1px;
+      cursor: pointer;
+    }
+
+    .tab-enter {
+      animation: tabFade 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes tabFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body {
+        background: #ffffff !important;
+        color: #09090b !important;
+        background-image: none !important;
+      }
+      .print-surface {
+        background: #ffffff !important;
+        color: #09090b !important;
+        border: 1px solid #d4d4d8 !important;
+        box-shadow: none !important;
+      }
+      .print-section {
+        display: block !important;
+        page-break-inside: avoid;
+        margin-bottom: 18px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-obsidian bg-grid-brutalist text-ice selection:bg-ice selection:text-obsidian">
+
+  <!-- TOP COMMAND BAR -->
+  <header class="no-print sticky top-0 z-40 border-b border-hairline bg-obsidian/92 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <span class="font-serif text-2xl font-bold tracking-tight text-ice">ficz.</span>
+        <span class="h-5 w-px bg-hairline"></span>
+        <div class="flex flex-col">
+          <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-ash">Protocolo de Escala e Blindagem</span>
+          <span class="font-mono text-[10px] text-ash/60">TIER 03 // R$ 200 — SISTEMA AUTÔNOMO</span>
+        </div>
+      </div>
+
+      <!-- Shield Index Meter (0-100) -->
+      <div class="flex flex-1 items-center justify-end gap-3 sm:flex-initial sm:gap-5">
+        <div class="w-40 sm:w-52">
+          <div class="mb-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+            <span class="text-ash">Índice de Blindagem</span>
+            <span id="shield-score-label" class="font-semibold text-ice">00/100</span>
+          </div>
+          <div class="h-1.5 w-full overflow-hidden bg-hairline">
+            <div id="shield-bar" class="h-full bg-ice transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="openExportModal()"
+          class="border border-ice/40 bg-panel px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ice transition hover:border-ice hover:bg-ice hover:text-obsidian"
+        >
+          Exportar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO / EXECUTIVE STATUS STRIP -->
+  <section class="mx-auto max-w-7xl px-4 pt-8 pb-6 sm:px-6">
+    <div class="grid grid-cols-1 gap-6 border-b border-hairline pb-7 lg:grid-cols-12 lg:items-end">
+      <div class="lg:col-span-8">
+        <p class="font-mono text-[11px] uppercase tracking-[0.24em] text-ash">
+          Arquitetura Patrimonial &amp; Controle Operacional
+        </p>
+        <h1 class="mt-2 font-serif text-4xl font-semibold leading-[1.02] tracking-tight text-ice sm:text-5xl lg:text-6xl">
+          Dinheiro sem estrutura <span class="italic text-ash">só acelera a queda.</span>
+        </h1>
+        <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ash">
+          Console interativo de execução para quem já gera caixa e precisa isolar giro, construir runway blindado, filtrar investimentos sob três travas e auditar a operação toda sexta-feira.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 lg:col-span-4">
+        <div class="border border-hairline bg-graphite p-3.5">
+          <span class="block font-mono text-[10px] uppercase tracking-widest text-ash">Runway Estimado</span>
+          <span id="kpi-runway" class="mt-1 block font-mono text-2xl font-semibold text-ice">0.0m</span>
+          <span id="kpi-runway-sub" class="mt-0.5 block font-mono text-[10px] text-ash">Meta: 6.0m+</span>
+        </div>
+        <div class="border border-hairline bg-graphite p-3.5">
+          <span class="block font-mono text-[10px] uppercase tracking-widest text-ash">Modo de Operação</span>
+          <span id="kpi-mode" class="mt-1 block font-mono text-sm font-semibold uppercase tracking-wider text-ice">NORMAL</span>
+          <span id="kpi-ceiling-status" class="mt-0.5 block font-mono text-[10px] text-ash">Teto: Monitorado</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <nav aria-label="Seções do Protocolo" class="no-print mt-6 flex flex-wrap gap-2">
+      <button data-tab="architecture" onclick="switchTab('architecture')" class="tab-btn border px-4 py-2.5 font-mono text-xs uppercase tracking-[0.14em] transition">
+        01. 3 Contas &amp; Choque
+      </button>
+      <button data-tab="filter" onclick="switchTab('filter')" class="tab-btn border px-4 py-2.5 font-mono text-xs uppercase tracking-[0.14em] transition">
+        02. Motor de Decisão
+      </button>
+      <button data-tab="audit" onclick="switchTab('audit')" class="tab-btn border px-4 py-2.5 font-mono text-xs uppercase tracking-[0.14em] transition">
+        03. Auditoria Sexta-Feira
+      </button>
+      <button data-tab="doctrine" onclick="switchTab('doctrine')" class="tab-btn border px-4 py-2.5 font-mono text-xs uppercase tracking-[0.14em] transition">
+        04. Doutrina &amp; Teto
+      </button>
+    </nav>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: 3 ACCOUNTS SIMULATOR + SHOCK MODE                  -->
+    <!-- ========================================================= -->
+    <section id="tab-architecture" class="tab-panel tab-enter space-y-6">
+      <!-- Shock Banner (visible when active) -->
+      <div id="shock-banner" class="hidden border border-blood bg-blood/10 p-4 sm:flex sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3">
+          <span class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 bg-blood"></span>
+          <div>
+            <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ice">
+              Simulação de Choque Ativa — Queda de 40% na Receita
+            </p>
+            <p id="shock-summary" class="mt-1 text-xs text-ash"></p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="toggleShockMode()"
+          class="mt-3 border border-ice/50 bg-obsidian px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest text-ice hover:bg-ice hover:text-obsidian sm:mt-0"
+        >
+          Encerrar Choque
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Controls Panel -->
+        <div class="border border-hairline bg-graphite p-5 sm:p-6 lg:col-span-5">
+          <div class="flex items-center justify-between border-b border-hairline pb-4">
+            <div>
+              <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-ash">Parâmetros de Fluxo</span>
+              <h2 class="mt-1 font-serif text-2xl font-semibold text-ice">Simulador de 3 Contas</h2>
+            </div>
+            <button
+              type="button"
+              id="shock-toggle-btn"
+              onclick="toggleShockMode()"
+              class="border border-blood/70 bg-blood/15 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-ice transition hover:bg-blood"
+            >
+              Choque -40%
+            </button>
+          </div>
+
+          <div class="mt-6 space-y-6">
+            <!-- Receita Mensal -->
+            <div>
+              <div class="mb-2 flex items-baseline justify-between">
+                <label for="input-revenue" class="font-mono text-xs uppercase tracking-wider text-ash">Receita Mensal Base</label>
+                <span id="val-revenue" class="font-mono text-sm font-semibold text-ice">R$ 0</span>
+              </div>
+              <input id="input-revenue" type="range" min="2000" max="150000" step="500" class="ficz-slider" oninput="handleStateInput()" />
+              <div class="mt-1 flex justify-between font-mono text-[10px] text-ash/60">
+                <span>R$ 2k</span>
+                <span>R$ 75k</span>
+                <span>R$ 150k</span>
+              </div>
+            </div>
+
+            <!-- Custo Fixo Vital -->
+            <div>
+              <div class="mb-2 flex items-baseline justify-between">
+                <label for="input-fixed" class="font-mono text-xs uppercase tracking-wider text-ash">Custo Fixo / Teto Congelado</label>
+                <span id="val-fixed" class="font-mono text-sm font-semibold text-ice">R$ 0</span>
+              </div>
+              <input id="input-fixed" type="range" min="1000" max="100000" step="250" class="ficz-slider" oninput="handleStateInput()" />
+              <div class="mt-1 flex justify-between font-mono text-[10px] text-ash/60">
+                <span>R$ 1k</span>
+                <span>R$ 50k</span>
+                <span>R$ 100k</span>
+              </div>
+            </div>
+
+            <!-- % de Escala / Ataque -->
+            <div>
+              <div class="mb-2 flex items-baseline justify-between">
+                <label for="input-scale-pct" class="font-mono text-xs uppercase tracking-wider text-ash">Alocação Escala / Ataque (%)</label>
+                <span id="val-scale-pct" class="font-mono text-sm font-semibold text-ice">0%</span>
+              </div>
+              <input id="input-scale-pct" type="range" min="0" max="50" step="1" class="ficz-slider" oninput="handleStateInput()" />
+              <div class="mt-1 flex justify-between font-mono text-[10px] text-ash/60">
+                <span>0%</span>
+                <span>25%</span>
+                <span>50%</span>
+              </div>
+            </div>
+
+            <!-- Reserva Atual Acumulada -->
+            <div>
+              <div class="mb-2 flex items-baseline justify-between">
+                <label for="input-reserve-base" class="font-mono text-xs uppercase tracking-wider text-ash">Saldo Atual na Blindada (R$)</label>
+                <span id="val-reserve-base" class="font-mono text-sm font-semibold text-ice">R$ 0</span>
+              </div>
+              <input id="input-reserve-base" type="range" min="0" max="500000" step="2500" class="ficz-slider" oninput="handleStateInput()" />
+            </div>
+
+            <!-- Ceiling Lock Toggle -->
+            <div class="border-t border-hairline pt-4">
+              <label class="flex cursor-pointer items-center justify-between gap-3">
+                <div>
+                  <span class="block font-mono text-xs uppercase tracking-wider text-ice">Regra do Teto Congelado (90d)</span>
+                  <span class="block text-xs text-ash">Impede inflar custo fixo quando a receita sobe.</span>
+                </div>
+                <input id="input-ceiling-locked" type="checkbox" class="h-4 w-4 accent-white" onchange="handleStateInput()" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Ceiling Alert Box -->
+          <div id="ceiling-alert" class="mt-5 hidden border border-blood bg-blood/10 p-3.5">
+            <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ice">Alerta Crítico — Teto Violado</p>
+            <p id="ceiling-alert-msg" class="mt-1 text-xs leading-relaxed text-ash"></p>
+          </div>
+        </div>
+
+        <!-- 3 Accounts Output Cards -->
+        <div class="space-y-4 lg:col-span-7">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <!-- Account 1: Operational -->
+            <div class="border border-hairline bg-graphite p-5">
+              <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-ash">Conta 01 // Giro</span>
+              <h3 class="mt-1 font-serif text-xl font-semibold text-ice">Operacional</h3>
+              <p id="acc-op-val" class="mt-4 font-mono text-2xl font-semibold text-ice">R$ 0</p>
+              <p id="acc-op-delta" class="mt-1 font-mono text-[11px] text-ash">Cobertura do fixo: 0%</p>
+            </div>
+
+            <!-- Account 2: Shielded Reserve -->
+            <div class="border border-ice/40 bg-panel p-5">
+              <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-ash">Conta 02 // Liquidez</span>
+              <h3 class="mt-1 font-serif text-xl font-semibold text-ice">Blindada</h3>
+              <p id="acc-shield-val" class="mt-4 font-mono text-2xl font-semibold text-ice">R$ 0</p>
+              <p id="acc-shield-runway" class="mt-1 font-mono text-[11px] text-ash">Runway: 0.0 meses</p>
+            </div>
+
+            <!-- Account 3: Scale / Attack -->
+            <div class="border border-hairline bg-graphite p-5">
+              <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-ash">Conta 03 // Ataque</span>
+              <h3 class="mt-1 font-serif text-xl font-semibold text-ice">Escala</h3>
+              <p id="acc-scale-val" class="mt-4 font-mono text-2xl font-semibold text-ice">R$ 0</p>
+              <p id="acc-scale-note" class="mt-1 font-mono text-[11px] text-ash">Aporte mensal projetado</p>
+            </div>
+          </div>
+
+          <!-- Deficit / Stress Breakdown -->
+          <div class="border border-hairline bg-graphite p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
+              <h3 class="font-mono text-xs uppercase tracking-[0.2em] text-ash">Diagnóstico de Resistência &amp; Sobrevivência</h3>
+              <span id="stress-badge" class="border border-hairline px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ice">ESTÁVEL</span>
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <span class="block font-mono text-[10px] uppercase tracking-wider text-ash">Receita Efetiva</span>
+                <span id="diag-eff-rev" class="mt-1 block font-mono text-lg text-ice">R$ 0</span>
+              </div>
+              <div>
+                <span class="block font-mono text-[10px] uppercase tracking-wider text-ash">Déficit / Superávit Mensal</span>
+                <span id="diag-gap" class="mt-1 block font-mono text-lg text-ice">R$ 0</span>
+              </div>
+              <div>
+                <span class="block font-mono text-[10px] uppercase tracking-wider text-ash">Autonomia em Choque (-40%)</span>
+                <span id="diag-shock-months" class="mt-1 block font-mono text-lg text-ice">0.0m</span>
+              </div>
+            </div>
+
+            <p id="diag-narrative" class="mt-4 border-t border-hairline pt-4 text-sm leading-relaxed text-ash"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: 3-LOCK INVESTMENT DECISION ENGINE                  -->
+    <!-- ========================================================= -->
+    <section id="tab-filter" class="tab-panel tab-enter hidden space-y-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="border border-hairline bg-graphite p-5 sm:p-6 lg:col-span-7">
+          <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-ash">Filtro de Alocação</span>
+          <h2 class="mt-1 font-serif text-2xl font-semibold text-ice">Motor de Decisão (3 Travas)</h2>
+          <p class="mt-1 text-sm text-ash">
+            Submeta qualquer proposta de tráfego, estoque, sociedade ou ativo antes de comprometer caixa.
+          </p>
+
+          <div class="mt-6 space-y-5">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label class="block">
+                <span class="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-ash">Tese / Ativo Avaliado</span>
+                <input id="inv-name" type="text" placeholder="Ex.: Lote criativos + funil pago"
+                  class="w-full border border-hairline bg-obsidian px-3.5 py-2.5 text-sm text-ice outline-none focus:border-ice" oninput="evaluateInvestment()" />
+              </label>
+              <label class="block">
+                <span class="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-ash">Capital Exigido (R$)</span>
+                <input id="inv-amount" type="number" min="0" step="100" value="5000"
+                  class="w-full border border-hairline bg-obsidian px-3.5 py-2.5 font-mono text-sm text-ice outline-none focus:border-ice" oninput="evaluateInvestment()" />
+              </label>
+            </div>
+
+            <!-- Lock 1 -->
+            <div class="border border-hairline bg-panel p-4">
+              <label class="flex cursor-pointer items-start gap-3">
+                <input id="lock-1" type="checkbox" class="mt-1 h-4 w-4 accent-white" onchange="evaluateInvestment()" />
+                <div>
+                  <span class="font-mono text-xs font-semibold uppercase tracking-wider text-ice">Trava 01 — Sobrevivência no Pior Cenário</span>
+                  <p class="mt-0.5 text-xs text-ash">Se esse investimento zerar amanhã, eu continuo no jogo e minha Blindada mantém ao menos 3 meses de custo fixo?</p>
+                </div>
+              </label>
+            </div>
+
+            <!-- Lock 2 -->
+            <div class="border border-hairline bg-panel p-4">
+              <label class="flex cursor-pointer items-start gap-3">
+                <input id="lock-2" type="checkbox" class="mt-1 h-4 w-4 accent-white" onchange="evaluateInvestment()" />
+                <div>
+                  <span class="font-mono text-xs font-semibold uppercase tracking-wider text-ice">Trava 02 — Assimetria &amp; Prazo de Retorno</span>
+                  <p class="mt-0.5 text-xs text-ash">Existe caminho mensurável para recuperar o capital sem depender de viralização ou promessa de retorno sem risco?</p>
+                </div>
+              </label>
+            </div>
+
+            <!-- Lock 3 -->
+            <div class="border border-hairline bg-panel p-4">
+              <label class="flex cursor-pointer items-start gap-3">
+                <input id="lock-3" type="checkbox" class="mt-1 h-4 w-4 accent-white" onchange="evaluateInvestment()" />
+                <div>
+                  <span class="font-mono text-xs font-semibold uppercase tracking-wider text-ice">Trava 03 — Controle Operacional Real</span>
+                  <p class="mt-0.5 text-xs text-ash">Eu domino a engrenagem (métricas, fornecedor, execução) ou estou terceirizando minha sorte?</p>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verdict Panel -->
+        <div class="flex flex-col justify-between border border-hairline bg-graphite p-5 sm:p-6 lg:col-span-5">
+          <div>
+            <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-ash">Veredito do Sistema</span>
+            <div id="verdict-box" class="mt-3 border border-blood bg-blood/15 p-5">
+              <span id="verdict-code" class="font-mono text-2xl font-semibold tracking-widest text-ice">ABORTAR</span>
+              <p id="verdict-reason" class="mt-2 text-sm leading-relaxed text-ash"></p>
+            </div>
+
+            <div class="mt-5 space-y-2 border-t border-hairline pt-4 font-mono text-xs">
+              <div class="flex justify-between">
+                <span class="text-ash">Capital vs. Conta de Escala</span>
+                <span id="inv-scale-ratio" class="text-ice">0%</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-ash">Travas Validadas</span>
+                <span id="inv-locks-count" class="text-ice">0 / 3</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="saveInvestmentLog()"
+            class="mt-6 w-full border border-ice bg-ice px-4 py-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-obsidian transition hover:bg-transparent hover:text-ice"
+          >
+            Registrar Decisão no Histórico
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Investment Decisions -->
+      <div class="border border-hairline bg-graphite p-5 sm:p-6">
+        <div class="flex items-center justify-between border-b border-hairline pb-3">
+          <h3 class="font-mono text-xs uppercase tracking-[0.2em] text-ash">Histórico de Filtros Executados</h3>
+          <span id="inv-history-count" class="font-mono text-[11px] text-ash">0 registros</span>
+        </div>
+        <div id="inv-history-list" class="mt-4 divide-y divide-hairline"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: FRIDAY WEEKLY AUDIT                                -->
+    <!-- ========================================================= -->
+    <section id="tab-audit" class="tab-panel tab-enter hidden space-y-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <form onsubmit="addAuditEntry(event)" class="space-y-4 border border-hairline bg-graphite p-5 sm:p-6 lg:col-span-5">
+          <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-ash">Ritual Semanal — 30 Min</span>
+          <h2 class="font-serif text-2xl font-semibold text-ice">Auditoria de Sexta-Feira</h2>
+
+          <label class="block">
+            <span class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-ash">Maior Despesa da Semana (R$)</span>
+            <input id="audit-expense-val" type="number" min="0" step="10" required placeholder="Ex.: 1200"
+              class="w-full border border-hairline bg-obsidian px-3.5 py-2 font-mono text-sm text-ice outline-none focus:border-ice" />
+          </label>
+
+          <label class="block">
+            <span class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-ash">Origem / Motivo da Despesa</span>
+            <input id="audit-expense-note" type="text" required placeholder="Ex.: Tráfego sem segmentação"
+              class="w-full border border-hairline bg-obsidian px-3.5 py-2 text-sm text-ice outline-none focus:border-ice" />
+          </label>
+
+          <label class="block">
+            <span class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-ash">Única Alavanca de Receita (Próxima Semana)</span>
+            <input id="audit-lever" type="text" required placeholder="Ex.: Subir upsell de R$ 200 no pós-compra"
+              class="w-full border border-hairline bg-obsidian px-3.5 py-2 text-sm text-ice outline-none focus:border-ice" />
+          </label>
+
+          <label class="flex cursor-pointer items-center gap-2.5 pt-1">
+            <input id="audit-checked-accounts" type="checkbox" required class="h-4 w-4 accent-white" />
+            <span class="font-mono text-[11px] text-ash">Confirmei saldo das 3 contas e respeitei o teto.</span>
+          </label>
+
+          <button
+            type="submit"
+            class="w-full border border-ice bg-ice px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-obsidian transition hover:bg-transparent hover:text-ice"
+          >
+            Salvar Auditoria
+          </button>
+        </form>
+
+        <div class="border border-hairline bg-graphite p-5 sm:p-6 lg:col-span-7">
+          <div class="flex items-center justify-between border-b border-hairline pb-3">
+            <div>
+              <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-ash">Livro de Comando</span>
+              <h3 class="mt-0.5 font-serif text-2xl font-semibold text-ice">Histórico de Sextas-Feiras</h3>
+            </div>
+            <button type="button" onclick="clearAuditHistory()" class="border border-hairline px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-ash hover:border-blood hover:text-ice">
+              Limpar Log
+            </button>
+          </div>
+          <div id="audit-list" class="mt-4 space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: DOCTRINE & CEILING RULES                           -->
+    <!-- ========================================================= -->
+    <section id="tab-doctrine" class="tab-panel tab-enter hidden space-y-6">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <article class="border border-hairline bg-graphite p-6">
+          <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-ash">Lei 01</span>
+          <h3 class="mt-2 font-serif text-2xl font-semibold text-ice">Teto Congelado por 90 Dias</h3>
+          <p class="mt-2 text-sm leading-relaxed text-ash">
+            Aumento de faturamento não autoriza aumento automático de padrão de vida. O excedente inicial pertence à Blindada e à Escala; o custo fixo só é reavaliado após 90 dias de consistência.
+          </p>
+        </article>
+        <article class="border border-hairline bg-graphite p-6">
+          <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-ash">Lei 02</span>
+          <h3 class="mt-2 font-serif text-2xl font-semibold text-ice">Separação Física de Contas</h3>
+          <p class="mt-2 text-sm leading-relaxed text-ash">
+            Giro paga a operação. Blindada fica em instituição distinta, sem atalho na tela inicial, protegendo 6 a 12 meses de custo vital. Escala financia assimetria calculada.
+          </p>
+        </article>
+        <article class="border border-hairline bg-graphite p-6">
+          <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-ash">Lei 03</span>
+          <h3 class="mt-2 font-serif text-2xl font-semibold text-ice">Assimetria Antes da Vaidade</h3>
+          <p class="mt-2 text-sm leading-relaxed text-ash">
+            Se uma decisão pode te tirar do jogo em caso de falha, o retorno projetado é irrelevante. Sobrevivência é pré-requisito para juros compostos.
+          </p>
+        </article>
+        <article class="border border-hairline bg-graphite p-6">
+          <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-ash">Lei 04</span>
+          <h3 class="mt-2 font-serif text-2xl font-semibold text-ice">Cadência de Sexta-Feira</h3>
+          <p class="mt-2 text-sm leading-relaxed text-ash">
+            Trinta minutos semanais impedem meses de deriva. Audite o maior vazamento, confirme o saldo das três contas e execute uma única alavanca na semana seguinte.
+          </p>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- EXPORT MODAL (JSON / TXT / PRINT) -->
+  <div id="export-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-2xl border border-hairline bg-graphite p-6">
+      <div class="flex items-center justify-between border-b border-hairline pb-3">
+        <div>
+          <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-ash">Relatório Executivo</span>
+          <h3 class="font-serif text-2xl font-semibold text-ice">Exportar Estado do Protocolo</h3>
+        </div>
+        <button type="button" onclick="closeExportModal()" class="border border-hairline px-2.5 py-1 font-mono text-xs text-ash hover:text-ice">ESC</button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button type="button" onclick="downloadReport('json')" class="border border-hairline bg-panel px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-ice hover:border-ice">Baixar JSON</button>
+        <button type="button" onclick="downloadReport('txt')" class="border border-hairline bg-panel px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-ice hover:border-ice">Baixar TXT</button>
+        <button type="button" onclick="copyReportText()" class="border border-hairline bg-panel px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-ice hover:border-ice">Copiar Resumo</button>
+        <button type="button" onclick="window.print()" class="border border-ice bg-ice px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-obsidian hover:bg-transparent hover:text-ice">Imprimir / PDF</button>
+      </div>
+
+      <textarea id="export-preview" readonly rows="12" class="mt-4 w-full border border-hairline bg-obsidian p-3 font-mono text-xs text-ash outline-none"></textarea>
+    </div>
+  </div>
+
+  <!-- TOAST FEEDBACK -->
+  <div id="toast" class="no-print pointer-events-none fixed bottom-6 right-6 z-50 translate-y-3 border border-ice/40 bg-panel px-4 py-2.5 font-mono text-xs uppercase tracking-widest text-ice opacity-0 transition-all duration-200">
+    OK
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ficz_protocolo_v1';
+
+    const DEFAULT_STATE = {
+      activeTab: 'architecture',
+      revenue: 24000,
+      fixedCost: 9500,
+      scalePct: 18,
+      reserveBase: 48000,
+      ceilingLocked: true,
+      shockMode: false,
+      investment: {
+        name: 'Escala de Tráfego Validado',
+        amount: 4500,
+        lock1: true,
+        lock2: true,
+        lock3: false
+      },
+      investmentHistory: [],
+      auditHistory: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          investment: { ...structuredClone(DEFAULT_STATE.investment), ...(parsed.investment || {}) },
+          investmentHistory: Array.isArray(parsed.investmentHistory) ? parsed.investmentHistory : [],
+          auditHistory: Array.isArray(parsed.auditHistory) ? parsed.auditHistory : []
+        };
+      } catch (err) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Aviso: armazenamento local indisponível');
+      }
+    }
+
+    function formatBRL(val) {
+      const num = Number.isFinite(val) ? val : 0;
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.__ficzToastTimer);
+      window.__ficzToastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2000);
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      saveState();
+      syncTabs();
+    }
+
+    function syncTabs() {
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${state.activeTab}`);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = active
+          ? 'tab-btn border border-ice bg-ice px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-obsidian transition'
+          : 'tab-btn border border-hairline bg-graphite px-4 py-2.5 font-mono text-xs uppercase tracking-[0.14em] text-ash transition hover:border-ice/50 hover:text-ice';
+      });
+    }
+
+    function toggleShockMode() {
+      state.shockMode = !state.shockMode;
+      saveState();
+      renderAll();
+      showToast(state.shockMode ? 'Choque de -40% ativado' : 'Modo normal restaurado');
+    }
+
+    function handleStateInput() {
+      state.revenue = Number(document.getElementById('input-revenue').value) || 0;
+      state.fixedCost = Number(document.getElementById('input-fixed').value) || 0;
+      state.scalePct = Number(document.getElementById('input-scale-pct').value) || 0;
+      state.reserveBase = Number(document.getElementById('input-reserve-base').value) || 0;
+      state.ceilingLocked = Boolean(document.getElementById('input-ceiling-locked').checked);
+      saveState();
+      renderAll();
+    }
+
+    function computeMetrics() {
+      const effectiveRevenue = state.shockMode ? state.revenue * 0.6 : state.revenue;
+      const scaleAllocation = effectiveRevenue * (state.scalePct / 100);
+      const operationalAccount = Math.min(state.fixedCost, effectiveRevenue);
+      const surplusAfterOp = effectiveRevenue - operationalAccount - scaleAllocation;
+      const shieldContribution = Math.max(0, surplusAfterOp * 0.65);
+      const projectedShield = Math.max(0, state.reserveBase + shieldContribution);
+
+      const monthlyGap = effectiveRevenue - state.fixedCost;
+      const runwayMonths = state.fixedCost > 0 ? state.reserveBase / state.fixedCost : 0;
+
+      const shockMonthlyDeficit = Math.max(0, state.fixedCost - (state.revenue * 0.6));
+      const shockSurvivalMonths = shockMonthlyDeficit > 0
+        ? state.reserveBase / shockMonthlyDeficit
+        : runwayMonths;
+
+      const ceilingViolated = !state.ceilingLocked && state.fixedCost > state.revenue * 0.55;
+
+      // Shield Index (0 - 100)
+      let score = 0;
+      score += Math.min(40, (runwayMonths / 6) * 40);
+      score += state.ceilingLocked ? 20 : 0;
+      score += monthlyGap >= 0 ? 20 : 0;
+      score += state.scalePct >= 10 && state.scalePct <= 30 ? 10 : 5;
+      score += state.auditHistory.length > 0 ? 10 : 0;
+      if (ceilingViolated) score -= 15;
+      const shieldIndex = Math.max(0, Math.min(100, Math.round(score)));
+
+      return {
+        effectiveRevenue,
+        scaleAllocation,
+        operationalAccount,
+        projectedShield,
+        monthlyGap,
+        runwayMonths,
+        shockMonthlyDeficit,
+        shockSurvivalMonths,
+        ceilingViolated,
+        shieldIndex
+      };
+    }
+
+    function renderArchitecture(m) {
+      document.getElementById('input-revenue').value = state.revenue;
+      document.getElementById('input-fixed').value = state.fixedCost;
+      document.getElementById('input-scale-pct').value = state.scalePct;
+      document.getElementById('input-reserve-base').value = state.reserveBase;
+      document.getElementById('input-ceiling-locked').checked = state.ceilingLocked;
+
+      document.getElementById('val-revenue').textContent = formatBRL(state.revenue);
+      document.getElementById('val-fixed').textContent = formatBRL(state.fixedCost);
+      document.getElementById('val-scale-pct').textContent = `${state.scalePct}%`;
+      document.getElementById('val-reserve-base').textContent = formatBRL(state.reserveBase);
+
+      document.getElementById('acc-op-val').textContent = formatBRL(m.operationalAccount);
+      const opCov = state.fixedCost > 0 ? Math.round((m.operationalAccount / state.fixedCost) * 100) : 100;
+      document.getElementById('acc-op-delta').textContent = `Cobertura do fixo: ${opCov}%`;
+
+      document.getElementById('acc-shield-val').textContent = formatBRL(m.projectedShield);
+      document.getElementById('acc-shield-runway').textContent = `Runway: ${m.runwayMonths.toFixed(1)} meses`;
+
+      document.getElementById('acc-scale-val').textContent = formatBRL(m.scaleAllocation);
+
+      document.getElementById('diag-eff-rev').textContent = formatBRL(m.effectiveRevenue);
+      const gapEl = document.getElementById('diag-gap');
+      gapEl.textContent = `${m.monthlyGap >= 0 ? '+' : ''}${formatBRL(m.monthlyGap)}`;
+      gapEl.className = `mt-1 block font-mono text-lg ${m.monthlyGap < 0 ? 'text-blood' : 'text-ice'}`;
+
+      const shockMonthsEl = document.getElementById('diag-shock-months');
+      shockMonthsEl.textContent = m.shockMonthlyDeficit === 0 ? 'INFINITO (SUPERÁVIT)' : `${m.shockSurvivalMonths.toFixed(1)}m`;
+
+      const badge = document.getElementById('stress-badge');
+      if (m.monthlyGap < 0 || m.ceilingViolated) {
+        badge.textContent = 'EXPOSTO';
+        badge.className = 'border border-blood bg-blood/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ice';
+      } else if (m.runwayMonths < 6) {
+        badge.textContent = 'EM CONSTRUÇÃO';
+        badge.className = 'border border-ice/40 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ash';
+      } else {
+        badge.textContent = 'BLINDADO';
+        badge.className = 'border border-ice bg-ice px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-obsidian';
+      }
+
+      document.getElementById('diag-narrative').textContent = state.shockMode
+        ? `Com queda abrupta de 40% (receita em ${formatBRL(m.effectiveRevenue)}), o déficit mensal sobre o custo fixo é de ${formatBRL(m.shockMonthlyDeficit)}. Sua reserva atual segura ${m.shockSurvivalMonths.toFixed(1)} meses antes de colapso.`
+        : `Operação base em ${formatBRL(state.revenue)} com reserva de ${formatBRL(state.reserveBase)} (${m.runwayMonths.toFixed(1)} meses de runway). Mantenha o teto travado até consolidar 6+ meses de liquidez.`;
+
+      const shockBanner = document.getElementById('shock-banner');
+      shockBanner.classList.toggle('hidden', !state.shockMode);
+      document.getElementById('shock-summary').textContent =
+        `Receita simulada: ${formatBRL(m.effectiveRevenue)}/mês. Autonomia estimada: ${m.shockMonthlyDeficit === 0 ? 'sem déficit operacional' : `${m.shockSurvivalMonths.toFixed(1)} meses`}.`;
+
+      const ceilingAlert = document.getElementById('ceiling-alert');
+      ceilingAlert.classList.toggle('hidden', !m.ceilingViolated);
+      document.getElementById('ceiling-alert-msg').textContent =
+        'Seu custo fixo ultrapassa 55% da receita base com o Teto Congelado desativado. Ative a trava de 90 dias ou corte despesas fixas.';
+    }
+
+    function evaluateInvestment() {
+      state.investment.name = document.getElementById('inv-name').value;
+      state.investment.amount = Number(document.getElementById('inv-amount').value) || 0;
+      state.investment.lock1 = Boolean(document.getElementById('lock-1').checked);
+      state.investment.lock2 = Boolean(document.getElementById('lock-2').checked);
+      state.investment.lock3 = Boolean(document.getElementById('lock-3').checked);
+      saveState();
+
+      const m = computeMetrics();
+      const locks = [state.investment.lock1, state.investment.lock2, state.investment.lock3].filter(Boolean).length;
+      const ratio = m.scaleAllocation > 0 ? Math.round((state.investment.amount / m.scaleAllocation) * 100) : 999;
+
+      document.getElementById('inv-locks-count').textContent = `${locks} / 3`;
+      document.getElementById('inv-scale-ratio').textContent = m.scaleAllocation > 0 ? `${ratio}% da Escala/mês` : 'Sem Escala';
+
+      const box = document.getElementById('verdict-box');
+      const code = document.getElementById('verdict-code');
+      const reason = document.getElementById('verdict-reason');
+
+      if (!state.investment.lock1 || locks === 0) {
+        code.textContent = 'ABORTAR';
+        box.className = 'mt-3 border border-blood bg-blood/15 p-5';
+        reason.textContent = 'Violação de sobrevivência ou ausência de travas. O capital não deve entrar em risco.';
+      } else if (locks === 3 && !m.ceilingViolated) {
+        code.textContent = 'APROVADO';
+        box.className = 'mt-3 border border-ice bg-panel p-5';
+        reason.textContent = 'Três travas validadas e teto íntegro. Execução autorizada dentro da Conta de Escala.';
+      } else {
+        code.textContent = 'FRÁGIL';
+        box.className = 'mt-3 border border-ice/40 bg-panel p-5';
+        reason.textContent = 'Tese parcialmente validada. Reduza o aporte ou resolva a trava pendente antes de executar.';
+      }
+    }
+
+    function saveInvestmentLog() {
+      const locks = [state.investment.lock1, state.investment.lock2, state.investment.lock3].filter(Boolean).length;
+      const verdict = !state.investment.lock1 || locks === 0 ? 'ABORTAR' : (locks === 3 ? 'APROVADO' : 'FRÁGIL');
+      state.investmentHistory.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString('pt-BR'),
+        name: (state.investment.name || 'Alocação sem título').trim(),
+        amount: state.investment.amount,
+        locks,
+        verdict
+      });
+      state.investmentHistory = state.investmentHistory.slice(0, 20);
+      saveState();
+      renderInvestmentHistory();
+      showToast('Decisão registrada');
+    }
+
+    function renderInvestmentHistory() {
+      const list = document.getElementById('inv-history-list');
+      document.getElementById('inv-history-count').textContent = `${state.investmentHistory.length} registros`;
+      if (!state.investmentHistory.length) {
+        list.innerHTML = '<p class="py-4 font-mono text-xs text-ash">Nenhuma decisão salva ainda.</p>';
+        return;
+      }
+      list.innerHTML = state.investmentHistory.map(item => `
+        <div class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+          <div>
+            <span class="font-mono text-[11px] text-ash">${item.date}</span>
+            <span class="ml-2 font-medium text-ice">${escapeHtml(item.name)}</span>
+          </div>
+          <div class="flex items-center gap-3 font-mono text-xs">
+            <span class="text-ash">${formatBRL(item.amount)}</span>
+            <span class="border px-2 py-0.5 ${item.verdict === 'ABORTAR' ? 'border-blood text-ice' : 'border-hairline text-ice'}">${item.verdict} (${item.locks}/3)</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addAuditEntry(e) {
+      e.preventDefault();
+      const val = Number(document.getElementById('audit-expense-val').value) || 0;
+      const note = document.getElementById('audit-expense-note').value.trim();
+      const lever = document.getElementById('audit-lever').value.trim();
+      if (!note || !lever) return;
+
+      state.auditHistory.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString('pt-BR'),
+        expenseVal: val,
+        expenseNote: note,
+        lever
+      });
+      state.auditHistory = state.auditHistory.slice(0, 30);
+      e.target.reset();
+      saveState();
+      renderAuditHistory();
+      renderTopBar(computeMetrics());
+      showToast('Auditoria salva');
+    }
+
+    function clearAuditHistory() {
+      state.auditHistory = [];
+      saveState();
+      renderAuditHistory();
+      renderTopBar(computeMetrics());
+      showToast('Histórico limpo');
+    }
+
+    function renderAuditHistory() {
+      const container = document.getElementById('audit-list');
+      if (!state.auditHistory.length) {
+        container.innerHTML = '<div class="border border-hairline bg-obsidian p-4 font-mono text-xs text-ash">Nenhuma sexta-feira registrada. Execute sua primeira auditoria ao lado.</div>';
+        return;
+      }
+      container.innerHTML = state.auditHistory.map(entry => `
+        <article class="border border-hairline bg-obsidian p-4">
+          <div class="flex items-center justify-between border-b border-hairline/60 pb-2 font-mono text-[11px] text-ash">
+            <span>AUDITORIA // ${entry.date}</span>
+            <span>MAIOR VAZAMENTO: ${formatBRL(entry.expenseVal)}</span>
+          </div>
+          <p class="mt-2.5 text-sm text-ash"><strong class="text-ice">Despesa:</strong> ${escapeHtml(entry.expenseNote)}</p>
+          <p class="mt-1 text-sm text-ice"><strong>Alavanca:</strong> ${escapeHtml(entry.lever)}</p>
+        </article>
+      `).join('');
+    }
+
+    function renderTopBar(m) {
+      document.getElementById('shield-score-label').textContent = `${String(m.shieldIndex).padStart(2, '0')}/100`;
+      document.getElementById('shield-bar').style.width = `${m.shieldIndex}%`;
+      document.getElementById('kpi-runway').textContent = `${m.runwayMonths.toFixed(1)}m`;
+      document.getElementById('kpi-mode').textContent = state.shockMode ? 'CHOQUE -40%' : 'NORMAL';
+      const modeEl = document.getElementById('kpi-mode');
+      modeEl.className = `mt-1 block font-mono text-sm font-semibold uppercase tracking-wider ${state.shockMode ? 'text-blood' : 'text-ice'}`;
+      document.getElementById('kpi-ceiling-status').textContent = state.ceilingLocked ? 'Teto: Travado 90d' : 'Teto: Liberado';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function buildReportPayload() {
+      const m = computeMetrics();
+      return {
+        brand: 'ficz. — Protocolo de Escala e Blindagem',
+        generatedAt: new Date().toISOString(),
+        shieldIndex: m.shieldIndex,
+        shockMode: state.shockMode,
+        accounts: {
+          revenueBase: state.revenue,
+          effectiveRevenue: m.effectiveRevenue,
+          fixedCost: state.fixedCost,
+          reserveBase: state.reserveBase,
+          scalePct: state.scalePct,
+          operationalAccount: m.operationalAccount,
+          projectedShield: m.projectedShield,
+          scaleAllocation: m.scaleAllocation,
+          runwayMonths: Number(m.runwayMonths.toFixed(2)),
+          shockSurvivalMonths: Number(m.shockSurvivalMonths.toFixed(2))
+        },
+        ceilingLocked: state.ceilingLocked,
+        investmentHistory: state.investmentHistory,
+        auditHistory: state.auditHistory
+      };
+    }
+
+    function buildReportText(payload) {
+      const a = payload.accounts;
+      return [
+        'FICZ. — RELATÓRIO EXECUTIVO DE BLINDAGEM',
+        `Data: ${new Date(payload.generatedAt).toLocaleString('pt-BR')}`,
+        `Índice de Blindagem: ${payload.shieldIndex}/100 | Modo: ${payload.shockMode ? 'CHOQUE -40%' : 'NORMAL'}`,
+        '----------------------------------------',
+        `Receita Base: ${formatBRL(a.revenueBase)} | Efetiva: ${formatBRL(a.effectiveRevenue)}`,
+        `Custo Fixo / Teto: ${formatBRL(a.fixedCost)} | Travado 90d: ${payload.ceilingLocked ? 'SIM' : 'NÃO'}`,
+        `Conta Operacional (Giro): ${formatBRL(a.operationalAccount)}`,
+        `Conta Blindada (Saldo Base): ${formatBRL(a.reserveBase)} (Runway: ${a.runwayMonths}m)`,
+        `Conta de Escala (${a.scalePct}%): ${formatBRL(a.scaleAllocation)}`,
+        `Autonomia em Choque (-40%): ${a.shockSurvivalMonths} meses`,
+        `Auditorias Registradas: ${payload.auditHistory.length}`,
+        `Filtros de Investimento: ${payload.investmentHistory.length}`
+      ].join('\n');
+    }
+
+    function openExportModal() {
+      const payload = buildReportPayload();
+      document.getElementById('export-preview').value = JSON.stringify(payload, null, 2);
+      const modal = document.getElementById('export-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeExportModal() {
+      const modal = document.getElementById('export-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function downloadReport(type) {
+      const payload = buildReportPayload();
+      const content = type === 'json' ? JSON.stringify(payload, null, 2) : buildReportText(payload);
+      const mime = type === 'json' ? 'application/json' : 'text/plain;charset=utf-8';
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ficz-blindagem-relatorio.${type}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Relatório ${type.toUpperCase()} baixado`);
+    }
+
+    function copyReportText() {
+      const txt = buildReportText(buildReportPayload());
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumo copiado');
+      } catch (e) {
+        showToast('Falha ao copiar');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function renderAll() {
+      const m = computeMetrics();
+      renderTopBar(m);
+      syncTabs();
+      renderArchitecture(m);
+      document.getElementById('inv-name').value = state.investment.name;
+      document.getElementById('inv-amount').value = state.investment.amount;
+      document.getElementById('lock-1').checked = state.investment.lock1;
+      document.getElementById('lock-2').checked = state.investment.lock2;
+      document.getElementById('lock-3').checked = state.investment.lock3;
+      evaluateInvestment();
+      renderInvestmentHistory();
+      renderAuditHistory();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeExportModal();
+    });
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
